@@ -5,7 +5,7 @@
 
 
 
-<link rel="manifest" href="./manifest.webmanifest?v=1.2.82">
+<link rel="manifest" href="./manifest.webmanifest?v=1.2.83">
 <meta name="theme-color" content="#101010">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1331,7 +1331,7 @@ const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL={Db:'C#',Eb:'D
 const CH=/^([A-G][#b]?)((?:m|M|maj|min|dim|aug|sus|add|dim|°|º|ø|\d+|[#b+\-]|\([^)]*\))*)(?:\/([A-G][#b]?|\d+))?$/;
 const REP=/^\(?(?:\d+x|x\d+)\)?$/i;
 const nn=(n,s)=>N[((N.indexOf(FL[n]||n)+s)%12+12)%12];
-const transposeKeyLabel=(key,shift)=>{const m=String(key||'').trim().match(/^([A-G][#b]?)(.*)$/i);if(!m)return String(key||'');const root=m[1].charAt(0).toUpperCase()+m[1].slice(1);return nn(root,shift)+m[2];};
+const transposeKeyLabel=(key,shift)=>{const m=String(key||'').trim().match(/^([A-G][#b]?)(.*)$/i);if(!m)return String(key||'');const root=m[1].charAt(0).toUpperCase()+m[1].slice(1),useFlats=m[1].includes('b'),names=useFlats?['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']:N,pc=N.indexOf(FL[root]||root);return names[((pc+Number(shift||0))%12+12)%12]+m[2];};
 const trTok=(t,s)=>{const m=t.match(CH);return m?nn(m[1],s)+m[2]+(m[3]?'/'+(/^\d/.test(m[3])?m[3]:nn(m[3],s)):''):t};
 const cnt=(s,c)=>s.split(c).length-1;
 const parTok=t=>{let pre=(t.match(/^\(+/)||[''])[0],c=t.slice(pre.length),suf='';while(c.endsWith(')')&&cnt(c,')')>cnt(c,'(')){c=c.slice(0,-1);suf+=')'}return[pre,c,suf]};
@@ -1897,6 +1897,9 @@ function vConta(){return `<h1>Conta</h1><h2>Aparência</h2><div class="row"><but
 
 function vSong(){const s=song(S.song);if(!s)return'';const cur=s.shift||0;
  const lines=s.body.split('\n');
+ const embeddedKeyLine=lines.find(l=>/^\s*Tom(?:alidade)?\s*:\s*[A-G][#b]?(?:m)?\s*$/i.test(l));
+ const embeddedKeyMatch=embeddedKeyLine&&embeddedKeyLine.match(/^(\s*Tom(?:alidade)?\s*:\s*)([A-G][#b]?m?)(\s*)$/i);
+ const originalKey=s.k||(embeddedKeyMatch?embeddedKeyMatch[2]:'');
  const isSectionLine=l=>/^\s*\[.+\]\s*$/.test(l);
  const isMeterLine=l=>/^\s*(?:⟦\d+\/\d+⟧|\[\d+\/\d+\])\s*$/.test(l);
  const isNotationLine=l=>!!l.trim()&&window.SOSChord.isNotationLine(l.trim());
@@ -1925,6 +1928,7 @@ function vSong(){const s=song(S.song);if(!s)return'';const cur=s.shift||0;
   if(tm)return '';
   else if(mergedOpeningLines.has(i))return '';
   else if(m)row=`<div class="sec">${e(m[1])}</div>`;
+  else if(embeddedKeyMatch&&l===embeddedKeyLine)row=`<div class="cs l">${e(embeddedKeyMatch[1]+transposeKeyLabel(embeddedKeyMatch[2],cur)+embeddedKeyMatch[3])}</div>`;
   else if(window.SOSChord.isNotationLine(l.trim()))row=`<div class="music-markers">${(()=>{const marks=l.trim();if(marks==="D.S. al Coda")return '<span class="ds-coda">D.S. al Coda</span>';return (()=>{const tokens=marks.split(/\s+/),out=[];for(let j=0;j<tokens.length;j++){const x=tokens[j];if(x==="1ª"||x==="2ª")continue;if(x==="|:"||x===":|")continue;if(x==="𝄂"){out.push('<span class="final-bar" aria-label="Barra final"></span>');continue;}const cls=x==="|"?"barline":(x==="‖"||x==="||")?"doublebar":x==="𝄆"?"repeat-start":x==="𝄇"?"repeat-end":x==="𝄋"?"segno":x==="𝄌"?"coda-symbol":"";if((x==="𝄋"||x==="𝄌")&&["|","‖","||"].includes(tokens[j+1])){const bar=tokens[++j],barClass=bar==="|"?"barline":"doublebar",wrap=x==="𝄋"?"segno-over-bar":"coda-bar",symbolClass=x==="𝄋"?"segno":"coda-symbol";out.push('<span class="'+wrap+'"><span class="music-inline-marker '+symbolClass+'" style="color:#ff3030!important;-webkit-text-fill-color:#ff3030!important">'+e(x)+'</span><span class="music-inline-marker '+barClass+'">'+e(bar==="||"?"‖":bar)+'</span></span>');continue;}if(!cls)continue;out.push('<span class="'+cls+'"'+(['repeat-start','repeat-end','segno','coda-symbol'].includes(cls)?' style="color:#ff3030!important;-webkit-text-fill-color:#ff3030!important"':'')+'>'+e(x)+'</span>');}return out.join('')})()})()}</div>`;else if(isChordLine(l)){const normalized=normalizeChordBarSpacing(stripLeadBar[i]?l.replace(/^\s*\|/,''):l);row=`<div class="cs c">${window.SOSChord.renderLine(normalized,cur)||' '}</div>`;}
   else row=`<div class="cs l">${e(l)||' '}</div>`;
   const segments=(voltaSegments[i]||[]).map(r=>'<span class="volta-fragment '+(r.first?'is-first ':'')+(r.last?'is-last':'')+'" data-volta-left="'+r.left+'" data-volta-right="'+r.right+'" style="left:'+r.left+'%;width:'+Math.max(0,r.right-r.left)+'%">'+(r.first?'<span class="volta-label-inline">'+e(r.label)+'</span><span class="volta-endpoint start" data-volta-key="'+r.key+'" data-volta-endpoint="start" role="slider" aria-label="Mover início da chave" tabindex="0"></span>':'')+(r.last?'<span class="volta-endpoint end" data-volta-key="'+r.key+'" data-volta-endpoint="end" role="slider" aria-label="Mover fim da chave" tabindex="0"></span>':'')+'</span>').join('');
@@ -1932,7 +1936,7 @@ function vSong(){const s=song(S.song);if(!s)return'';const cur=s.shift||0;
   const openingBarline=openingBarlineAt[i]?'<div class="music-markers">'+(()=>{const t=openingBarlineAt[i].split(/\s+/),o=[];if(t.some(x=>x==='𝄋'||x==='𝄌')&&!t.some(x=>x==='|'||x==='‖'||x==='||'))t.push('|');for(let j=0;j<t.length;j++){const x=t[j];if((x==='𝄋'||x==='𝄌')&&['|','‖','||'].includes(t[j+1])){const b=t[++j],bc=b==='|'?'barline':'doublebar',wc=x==='𝄋'?'segno-over-bar':'coda-bar',sc=x==='𝄋'?'segno':'coda-symbol';o.push('<span class="'+wc+'"><span class="music-inline-marker '+sc+'">'+e(x)+'</span><span class="music-inline-marker '+bc+'">'+e(b==='||'?'‖':b)+'</span></span>');}else if(x==='|'||x==='‖'||x==='||')o.push('<span class="'+(x==='|'?'barline':'doublebar')+'">'+e(x==='||'?'‖':x)+'</span>');}return o.join('')})()+'</div>':'';
   return '<div class="score-row" data-score-line="'+i+'">'+((meterValue||openingBarline)?'<div class="score-opening">'+(meterValue?meterHtml(meterValue):'')+openingBarline+row+'</div>':row)+segments+'</div>';
  }).join('');
- const k=s.k?transposeKeyLabel(s.k,cur):'—';
+ const k=originalKey?transposeKeyLabel(originalKey,cur):'—';
  const pos=S.ctx?S.ctx.i+1+'/'+S.ctx.ids.length:'';
  return `<header class="song-heading"><div class="song-brand" aria-label="Celso Martins, Dicas de Música"><strong>Celso Martins</strong><span>Dicas de Música</span></div><h1 class="song-title">${e(s.t)}</h1></header><div class="print-header"><div class="print-brand">Celso Martins · Dicas de Música</div><h1>${e(s.t)}</h1></div><div class="top"><div class="row"><button class="btn ghost fit" data-a="back">‹ Voltar</button><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(s.t)}</b><small style="color:var(--mute)">${e(s.a||'')}</small></div></div>
  <div class="tools"><button class="tb" data-a="tr" data-v="-1" aria-label="Baixar tom">−</button><span class="chip" style="padding:8px 12px">Tom ${e(k)}${cur?' ('+(cur>0?'+':'')+cur+')':''}</span><span class="chip meter-readout">Compasso ${e(s.meter||'4/4')}</span><button class="tb" data-a="tr" data-v="1" aria-label="Subir tom">+</button>
@@ -2230,7 +2234,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load',function(){
   var reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloading)return;reloading=true;location.reload();});
-  navigator.serviceWorker.register('./sw.js?v=1.2.82',{scope:'./',updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=1.2.83',{scope:'./',updateViaCache:'none'})
    .then(function(reg){reg.update().catch(function(){});})
    .catch(function(err){console.error('Falha ao ativar PWA SOS CIFRAS:',err);});
  });
