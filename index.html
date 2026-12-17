@@ -5,7 +5,7 @@
 
 
 
-<link rel="manifest" href="./manifest.webmanifest?v=1.2.85">
+<link rel="manifest" href="./manifest.webmanifest?v=1.2.86">
 <meta name="theme-color" content="#101010">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -410,6 +410,45 @@ html #app .score-opening>.time-signature-inline{flex:0 0 auto!important;float:no
 html #app .score-opening>.music-markers{flex:0 0 auto!important;float:none!important;width:auto!important;display:inline-flex!important;align-items:center;margin:0!important;padding:0!important;order:1}
 html #app .score-opening>.cs,html #app .score-opening>.sec{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:none!important;margin:0!important;order:2;white-space:pre-wrap!important}
 html .coda-bar>.music-inline-marker.coda-symbol,html .music-markers .coda-bar>.music-inline-marker.coda-symbol{font-size:1.8em!important;margin-bottom:-.15em!important}
+</style>
+
+<style id="sos-reader-interface-v1">
+#app:has(.song-heading){max-width:520px;padding-left:16px;padding-right:16px;padding-bottom:120px}
+.song-heading{min-height:104px;padding:24px 8px 18px;margin:0 -2px 12px;border-bottom:0;display:flex;align-items:center;justify-content:center}
+.song-title{font-family:Georgia,"Times New Roman",serif!important;font-size:clamp(28px,7vw,36px)!important;font-weight:800!important;letter-spacing:.035em!important;text-transform:uppercase}
+.song-controls{position:relative;top:auto;margin:0 -2px 14px;padding:12px;background:#181818;border:1px solid #34302a;border-radius:16px;box-shadow:0 5px 18px rgba(0,0,0,.18)}
+.song-back-row{gap:10px;min-height:44px}
+.song-back-row>.btn{min-height:48px;padding:10px 18px;border-radius:13px}
+.song-back-row>div{min-width:0}
+.song-controls .tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
+.song-controls .tools>.tb{width:100%;min-width:0;min-height:48px;border-radius:12px;background:#1d1d1d;border:1.5px solid #3a352b;color:#f4f1e8;font-size:17px}
+.song-controls .tools>.tb.on{background:rgba(255,208,0,.16);border-color:rgba(255,208,0,.55);color:#ffd000}
+.song-controls .tools>.chip{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:7px 9px;border-radius:999px;background:rgba(255,208,0,.12);color:#ffd000;white-space:nowrap;text-align:center;font-size:12px}
+.song-controls .tools>.chip:nth-child(2){grid-column:span 2}
+.song-controls .tools>.chip:nth-child(3){grid-column:span 2}
+.song-controls .tools>.chip:nth-child(10){grid-column:span 2}
+.song-controls .tools>.print-bg-option{grid-column:span 2;display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;color:#aaa;font-size:11px}
+.song-controls .tools>.print-bg-option input{width:17px;height:17px;flex:none;accent-color:#ffd000}
+.song-meta-strip{display:flex;align-items:center;gap:12px;margin:2px 0 28px;padding:0 8px;color:#e9e5dc;font:15px/1.4 "JetBrains Mono",ui-monospace,monospace}
+.song-meta-strip .meta-badge{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#ffd000;font-weight:800}
+.song-meta-strip strong{color:#f4f1e8;font-weight:700}
+.song-score{padding:0 2px}
+.song-score .sec{margin:18px 0 12px;padding:9px 14px;border-radius:10px;background:rgba(29,185,84,.17);border:1px solid rgba(29,185,84,.55);color:#1db954;font-size:15px;font-weight:800;letter-spacing:.025em;text-align:center}
+.song-score .cs.c{color:#ffd000;font-size:1.08em;font-weight:800;letter-spacing:.025em;line-height:1.4}
+.song-score .cs.l{color:#f4f1e8;line-height:1.55}
+.song-score .music-markers .segno,.song-score .music-markers .coda-symbol,.song-score .music-markers .repeat-start,.song-score .music-markers .repeat-end{color:#ff3b30!important;-webkit-text-fill-color:#ff3b30!important}
+.song-score .score-row{margin-bottom:2px}
+@media(max-width:380px){
+ #app:has(.song-heading){padding-left:12px;padding-right:12px}
+ .song-controls .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .song-controls .tools>.chip:nth-child(2),.song-controls .tools>.chip:nth-child(3),.song-controls .tools>.chip:nth-child(10),.song-controls .tools>.print-bg-option{grid-column:span 2}
+ .song-title{font-size:27px!important}
+}
+@media print{
+ #app:has(.song-heading){max-width:none;padding:0}
+ .song-controls{display:none!important}
+ .song-meta-strip{margin:0 0 16px}
+}
 </style>
 </head>
 <body>
@@ -1940,13 +1979,13 @@ function vSong(){const s=song(S.song);if(!s)return'';const cur=s.shift||0;
  }).join('');
  const k=originalKey?transposeKeyLabel(originalKey,cur):'—';
  const pos=S.ctx?S.ctx.i+1+'/'+S.ctx.ids.length:'';
- return `<header class="song-heading"><div class="song-brand" aria-label="Celso Martins, Dicas de Música"><strong>Celso Martins</strong><span>Dicas de Música</span></div><h1 class="song-title">${e(s.t)}</h1></header><div class="print-header"><div class="print-brand">Celso Martins · Dicas de Música</div><h1>${e(s.t)}</h1></div><div class="top"><div class="row"><button class="btn ghost fit" data-a="back">‹ Voltar</button><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(s.t)}</b><small style="color:var(--mute)">${e(s.a||'')}</small></div></div>
+ return `<header class="song-heading"><div class="song-brand" aria-label="Celso Martins, Dicas de Música"><strong>Celso Martins</strong><span>Dicas de Música</span></div><h1 class="song-title">${e(s.t)}</h1></header><div class="print-header"><div class="print-brand">Celso Martins · Dicas de Música</div><h1>${e(s.t)}</h1></div><div class="top song-controls"><div class="row song-back-row"><button class="btn ghost fit" data-a="back">‹ Voltar</button><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(s.t)}</b><small style="color:var(--mute)">${e(s.a||'')}</small></div></div>
  <div class="tools"><button class="tb" data-a="tr" data-v="-1" aria-label="Baixar tom">−</button><span class="chip" style="padding:8px 12px">Tom ${e(k)}${cur?' ('+(cur>0?'+':'')+cur+')':''}</span><span class="chip meter-readout">Compasso ${e(s.meter||'4/4')}</span><button class="tb" data-a="tr" data-v="1" aria-label="Subir tom">+</button>
  <button class="tb" data-a="fs" data-v="-1" aria-label="Diminuir fonte">A−</button><button class="tb" data-a="fs" data-v="1" aria-label="Aumentar fonte">A+</button>
  <button class="tb ${S.play?'on':''}" data-a="play" aria-label="Rolagem automática">${S.play?'❚❚':'▶'}</button><button class="tb" data-a="scroll-speed" data-v="0.25" aria-label="Aumentar velocidade da rolagem" title="Aumentar velocidade em 0,25">+</button><button class="tb" data-a="scroll-speed" data-v="-0.25" aria-label="Diminuir velocidade da rolagem" title="Diminuir velocidade em 0,25">−</button><span class="chip" aria-live="polite">Velocidade ${S.scrollSpeed.toFixed(2).replace('.',',')}×</span><button class="tb ${s.fav?'on':''}" data-a="fav" aria-label="Favoritar">★</button>
  <button class="tb" data-a="readmode" aria-label="Modo leitura" title="Modo leitura">☷</button><button class="tb" data-a="edit" aria-label="Editar">✎</button><button class="tb ${S.pick?'on':''}" data-a="pick" aria-label="Adicionar à setlist">▤+</button><label class="print-bg-option"><input type="checkbox" id="printDark" ${D.printDark?'checked':''}> Fundo escuro no PDF</label><button class="tb" data-a="print" aria-label="Imprimir">⎙</button></div>
  ${S.pick?`<div class="tools">${D.sets.map(l=>`<button class="btn ghost" data-a="toset" data-v="${l.id}">${e(l.n)}</button>`).join('')||'<small>Crie uma setlist primeiro.</small>'}</div>`:''}</div>
- <div style="font-size:${S.fs}px">${body}</div>
+ <div class="song-meta-strip"><span class="meta-badge">${e(s.meter||'4/4')}</span><span>Tom atual: <strong>${e(k)}</strong></span></div><div class="song-score" style="font-size:${S.fs}px">${body}</div>
  ${S.play?`<div class="reading-speed-controls" aria-label="Controle de velocidade da leitura"><button type="button" data-a="scroll-speed" data-v="-0.25" aria-label="Diminuir velocidade">−</button><span class="speed-value" aria-live="polite">${S.scrollSpeed.toFixed(2).replace('.',',')}×</span><button type="button" data-a="scroll-speed" data-v="0.25" aria-label="Aumentar velocidade">+</button></div>`:'' }${S.ctx?`<div class="seq"><button class="btn" data-a="prev" ${S.ctx.i<1?'disabled style="opacity:.4"':''}>‹ Anterior</button><span class="btn ghost" style="min-width:64px;text-align:center">${pos}</span><button class="btn" data-a="next" ${S.ctx.i>=S.ctx.ids.length-1?'disabled style="opacity:.4"':''}>Próxima ›</button></div>`:''}`}
 function vEdit(){const s=S.edit;return `<div class="top"><div class="row"><button class="btn ghost fit" data-a="cancel">Cancelar</button><button class="btn fit" data-a="save">Salvar</button></div></div><h1>${song(s.id)?'Editar cifra':'Nova cifra'}</h1>
  <label for="et">Título</label><input id="et" value="${e(s.t)}"><div class="row"><div><label for="ea">Artista</label><input id="ea" value="${e(s.a)}"></div><div><label for="ek">Tom</label><input id="ek" value="${e(s.k)}" placeholder="Ex.: G"></div></div>
@@ -2236,7 +2275,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load',function(){
   var reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloading)return;reloading=true;location.reload();});
-  navigator.serviceWorker.register('./sw.js?v=1.2.85',{scope:'./',updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=1.2.86',{scope:'./',updateViaCache:'none'})
    .then(function(reg){reg.update().catch(function(){});})
    .catch(function(err){console.error('Falha ao ativar PWA SOS CIFRAS:',err);});
  });
