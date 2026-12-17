@@ -5,7 +5,7 @@
 
 
 
-<link rel="manifest" href="./manifest.webmanifest?v=1.2.81">
+<link rel="manifest" href="./manifest.webmanifest?v=1.2.82">
 <meta name="theme-color" content="#101010">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1331,6 +1331,7 @@ const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL={Db:'C#',Eb:'D
 const CH=/^([A-G][#b]?)((?:m|M|maj|min|dim|aug|sus|add|dim|°|º|ø|\d+|[#b+\-]|\([^)]*\))*)(?:\/([A-G][#b]?|\d+))?$/;
 const REP=/^\(?(?:\d+x|x\d+)\)?$/i;
 const nn=(n,s)=>N[((N.indexOf(FL[n]||n)+s)%12+12)%12];
+const transposeKeyLabel=(key,shift)=>{const m=String(key||'').trim().match(/^([A-G][#b]?)(.*)$/i);if(!m)return String(key||'');const root=m[1].charAt(0).toUpperCase()+m[1].slice(1);return nn(root,shift)+m[2];};
 const trTok=(t,s)=>{const m=t.match(CH);return m?nn(m[1],s)+m[2]+(m[3]?'/'+(/^\d/.test(m[3])?m[3]:nn(m[3],s)):''):t};
 const cnt=(s,c)=>s.split(c).length-1;
 const parTok=t=>{let pre=(t.match(/^\(+/)||[''])[0],c=t.slice(pre.length),suf='';while(c.endsWith(')')&&cnt(c,')')>cnt(c,'(')){c=c.slice(0,-1);suf+=')'}return[pre,c,suf]};
@@ -1468,42 +1469,41 @@ function organizeImportedText(raw,chordOnly){
  const rows=cleanText(raw).split('\n');
  let inBank=false,hasSection=false;
  const sec=n=>{out.push('['+n+']');hasSection=true};
+ const blank=()=>{if(out.length&&out[out.length-1]!=='')out.push('')};
  for(const original of rows){
   const line=original.replace(/\s+$/,'');
   const t=line.trim();
-  if(/^\s*Acordes da música\s*$/i.test(line)){inBank=true;continue;}
+  if(/^\s*Acordes da música\s*$/i.test(line)){inBank=true;continue}
   if(inBank){
    if(!t)continue;
    if(isChordLine(line))continue;
    inBank=false;
   }
-  if(!t){if(out.length&&out[out.length-1]!=='')out.push('');continue;}
-  if(/^\s*⟦\d+\/\d+⟧\s*$/.test(t)){out.push(t);continue;}
-  if(window.SOSChord.isNotationLine(t)){out.push(t);continue;}
-  if(/^https?:\/\//i.test(t)||/^(Title|URL Source|Markdown Content):/i.test(t))continue;
+  if(!t){if(!chordOnly)blank();continue}
+  if(/^\s*⟦\d+\/\d+⟧\s*$/.test(line)){out.push(t);continue}
+  if(window.SOSChord.isNotationLine(t)){out.push(t);continue}
+  if(/^https?:\/\//i.test(t)||/^(Title|URL Source|Markdown Content):/i.test(t))continue
   if(/^Essa cifra te ajudou\?/i.test(t))continue;
-  /* [Seção] sozinha, ou [Seção] seguida de acordes na mesma linha */
   const head=t.replace(/^#{1,6}\s*/,'').match(/^\[([^\]]+)\]\s*(.*)$/);
   if(head){
    const name=sectionName(head[1])||head[1].trim();
-   if(!head[2]){sec(name);continue;}
-   if(isChordLine(head[2])){sec(name);out.push(head[2]);continue;}
+   if(!head[2]){sec(name);continue}
+   if(isChordLine(head[2])){sec(name);out.push(head[2]);continue}
   }
-  /* "Intro: G C D" */
   const lab=t.match(/^([^:\[\]]{2,24}):\s+(.+)$/);
-  if(lab&&sectionName(lab[1])&&isChordLine(lab[2])){sec(sectionName(lab[1]));out.push(lab[2]);continue;}
-  const only=sectionName(t.replace(/^#{1,6}\s*/,''));
-  if(only){sec(only);continue;}
-  /* linha de acordes legítima vem primeiro: nunca pode ser "quebrada" */
-  if(isChordLine(line)){out.push(line);continue;}
-  if(/^[A-G]\S*$/.test(t)){const w=splitChordRun(t);if(w&&w.length>=2){out.push(w.join('   '));continue;}}
+  if(lab&&sectionName(lab[1])&&isChordLine(lab[2])){sec(sectionName(lab[1]));out.push(lab[2]);continue}
+  const only=sectionName(t.replace(/^#{1,6}\s*/,'')); 
+  if(only){sec(only);continue}
+  if(isChordLine(line)){out.push(line);continue}
+  if(/^[A-G]\S*$/.test(t)){const w=splitChordRun(t);if(w&&w.length>=2){out.push(w.join('   '));continue}}
   const found=findTrailingChords(line);
-  if(found){out.push(found.tokens.join('   '));if(!chordOnly)out.push(found.lyric);continue;}
-  out.push(line);
+  if(found){out.push(found.tokens.join('   '));if(!chordOnly)out.push(found.lyric);continue}
+  // No modo somente cifras, linhas de letra ou texto corrido são descartadas.
+  if(!chordOnly)out.push(line);
  }
  while(out.length&&out[0]==='')out.shift();
  while(out.length&&out[out.length-1]==='')out.pop();
- if(!out.length)return'';
+ if(!out.length)return '';
  if(!hasSection)out.unshift(chordOnly?'[Intro]':'[Verso]');
  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
@@ -1932,7 +1932,7 @@ function vSong(){const s=song(S.song);if(!s)return'';const cur=s.shift||0;
   const openingBarline=openingBarlineAt[i]?'<div class="music-markers">'+(()=>{const t=openingBarlineAt[i].split(/\s+/),o=[];if(t.some(x=>x==='𝄋'||x==='𝄌')&&!t.some(x=>x==='|'||x==='‖'||x==='||'))t.push('|');for(let j=0;j<t.length;j++){const x=t[j];if((x==='𝄋'||x==='𝄌')&&['|','‖','||'].includes(t[j+1])){const b=t[++j],bc=b==='|'?'barline':'doublebar',wc=x==='𝄋'?'segno-over-bar':'coda-bar',sc=x==='𝄋'?'segno':'coda-symbol';o.push('<span class="'+wc+'"><span class="music-inline-marker '+sc+'">'+e(x)+'</span><span class="music-inline-marker '+bc+'">'+e(b==='||'?'‖':b)+'</span></span>');}else if(x==='|'||x==='‖'||x==='||')o.push('<span class="'+(x==='|'?'barline':'doublebar')+'">'+e(x==='||'?'‖':x)+'</span>');}return o.join('')})()+'</div>':'';
   return '<div class="score-row" data-score-line="'+i+'">'+((meterValue||openingBarline)?'<div class="score-opening">'+(meterValue?meterHtml(meterValue):'')+openingBarline+row+'</div>':row)+segments+'</div>';
  }).join('');
- const k=s.k?nn(s.k.replace(/m$/,''),cur)+(/m$/.test(s.k)?'m':''):'—';
+ const k=s.k?transposeKeyLabel(s.k,cur):'—';
  const pos=S.ctx?S.ctx.i+1+'/'+S.ctx.ids.length:'';
  return `<header class="song-heading"><div class="song-brand" aria-label="Celso Martins, Dicas de Música"><strong>Celso Martins</strong><span>Dicas de Música</span></div><h1 class="song-title">${e(s.t)}</h1></header><div class="print-header"><div class="print-brand">Celso Martins · Dicas de Música</div><h1>${e(s.t)}</h1></div><div class="top"><div class="row"><button class="btn ghost fit" data-a="back">‹ Voltar</button><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(s.t)}</b><small style="color:var(--mute)">${e(s.a||'')}</small></div></div>
  <div class="tools"><button class="tb" data-a="tr" data-v="-1" aria-label="Baixar tom">−</button><span class="chip" style="padding:8px 12px">Tom ${e(k)}${cur?' ('+(cur>0?'+':'')+cur+')':''}</span><span class="chip meter-readout">Compasso ${e(s.meter||'4/4')}</span><button class="tb" data-a="tr" data-v="1" aria-label="Subir tom">+</button>
@@ -2230,7 +2230,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load',function(){
   var reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloading)return;reloading=true;location.reload();});
-  navigator.serviceWorker.register('./sw.js?v=1.2.81',{scope:'./',updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=1.2.82',{scope:'./',updateViaCache:'none'})
    .then(function(reg){reg.update().catch(function(){});})
    .catch(function(err){console.error('Falha ao ativar PWA SOS CIFRAS:',err);});
  });
