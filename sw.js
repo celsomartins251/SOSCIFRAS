@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sos-cifras-shell-v1.2.90';
+const CACHE_NAME = 'sos-cifras-shell-v1.3.12';
 const APP_SHELL = ['./','./index.html','./manifest.webmanifest?v=1.2.90','./atualizar.html','./%C3%8Dcone_app.jpg?v=1.3.0'];
 
 self.addEventListener('install', event => {
