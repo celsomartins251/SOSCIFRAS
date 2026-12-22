@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sos-cifras-shell-v1.3.12';
+const CACHE_NAME = 'sos-cifras-shell-v1.3.15';
 const APP_SHELL = ['./','./index.html','./manifest.webmanifest?v=1.2.90','./atualizar.html','./%C3%8Dcone_app.jpg?v=1.3.0'];
 
 self.addEventListener('install', event => {
@@ -24,6 +24,16 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
+  if (request.method === 'GET' && /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    event.respondWith(caches.open('sos-fontes').then(async cache => {
+      const saved = await cache.match(request);
+      if (saved) return saved;
+      const response = await fetch(request);
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    }));
+    return;
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {

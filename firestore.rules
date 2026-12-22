@@ -32,13 +32,11 @@ service cloud.firestore {
         }
         allow read: if isMember();
         allow create: if isMember()
-          && request.resource.data.createdBy == request.auth.uid
-          && (request.resource.data.type != 'event' || isLeader());
-        allow update, delete: if isMember() && (
-          (resource.data.type == 'event' && isLeader())
-          || (resource.data.type != 'event'
-              && (resource.data.createdBy == request.auth.uid || isLeader()))
-        );
+          && request.resource.data.createdBy == request.auth.uid;
+        allow delete: if isMember() && (resource.data.createdBy == request.auth.uid || isLeader());
+        allow update: if isMember() && (resource.data.createdBy == request.auth.uid || isLeader())
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.type == resource.data.type;
       }
     }
   }
